@@ -85,7 +85,6 @@ button {
   margin-top: 15px;
   overflow-wrap: anywhere;
 }
-
 </style>
 </head>
 
@@ -126,12 +125,12 @@ button {
 
 <script>
 
-// Cloudflare receiver address
+// Current Cloudflare receiver address
 const RECEIVER_URL =
-  "https://village-predictions-subject-packaging.trycloudflare.com";
+  "https://media-conducting-frankfurt-vic.trycloudflare.com";
 
 // Record page opening time only.
-// No IP address or GPS coordinates are sent here.
+// No GPS or IP address is sent by this request.
 window.addEventListener("load", function () {
 
   fetch(RECEIVER_URL + "/page-open", {
@@ -141,6 +140,10 @@ window.addEventListener("load", function () {
       "Content-Type": "text/plain"
     },
     body: "page opened"
+  }).then(function(response) {
+    if (!response.ok) {
+      throw new Error("Server error");
+    }
   }).catch(function () {
     console.log("Page opening record unavailable.");
   });
