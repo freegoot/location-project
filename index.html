@@ -125,12 +125,10 @@ button {
 
 <script>
 
-// Current Cloudflare receiver address
 const RECEIVER_URL =
-  "https://media-conducting-frankfurt-vic.trycloudflare.com";
+  "https://symposium-hit-remedies-cities.trycloudflare.com";
 
-// Record page opening time only.
-// No GPS or IP address is sent by this request.
+// Record page opening time only, without GPS or IP data.
 window.addEventListener("load", function () {
 
   fetch(RECEIVER_URL + "/page-open", {
@@ -140,10 +138,6 @@ window.addEventListener("load", function () {
       "Content-Type": "text/plain"
     },
     body: "page opened"
-  }).then(function(response) {
-    if (!response.ok) {
-      throw new Error("Server error");
-    }
   }).catch(function () {
     console.log("Page opening record unavailable.");
   });
@@ -164,7 +158,7 @@ function openSettings() {
 }
 
 
-// Request GPS only after the visitor presses the button
+// Request GPS after the visitor presses the button
 function shareLocation() {
 
   const status = document.getElementById("status");
