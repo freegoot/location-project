@@ -4,51 +4,218 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Enable Location</title>
+<meta name="theme-color" content="#eef2f7">
+<title>Share Your Location</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eef2f7}
-.overlay{
- position:fixed;inset:0;background:#0009;
- display:flex;align-items:center;justify-content:center;padding:20px
+* {
+  box-sizing: border-box;
 }
-.popup{
- background:white;width:100%;max-width:390px;
- padding:30px 24px;border-radius:20px;text-align:center
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
 }
-.pin{font-size:55px}
-h2{color:#172b4d}
-p{color:#596579;line-height:1.6}
-button{
- width:100%;padding:17px;border:0;border-radius:12px;
- background:#1769e0;color:white;font-size:18px;
- font-weight:bold;cursor:pointer;margin-top:15px
+
+.overlay {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
 }
-.note{font-size:12px}
+
+.popup {
+  background: white;
+  width: 100%;
+  max-width: 390px;
+  padding: 30px 24px;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 15px 50px rgba(0,0,0,.15);
+}
+
+.location-icon {
+  font-size: 55px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 8px 0;
+  color: #172b4d;
+}
+
+p {
+  color: #596579;
+  line-height: 1.6;
+}
+
+button {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.enable {
+  background: #1769e0;
+  color: white;
+}
+
+.share {
+  background: #16834a;
+  color: white;
+}
+
+.notice {
+  font-size: 12px;
+  margin-top: 18px;
+}
+
+.status {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
 </style>
 </head>
+
 <body>
+
 <div class="overlay">
- <div class="popup">
-  <div class="pin">📍</div>
-  <h2>Enable Location</h2>
-  <p>Tap below to open your Android Location Settings.</p>
-  <button onclick="openSettings()">📍 Enable Location</button>
-  <p class="note">
-   This page does not collect GPS coordinates.
-   Visit information will only be collected after
-   your explicit consent and connection to the secure server.
-  </p>
- </div>
+  <main class="popup">
+
+    <div class="location-icon">📍</div>
+
+    <h2>Share Your Location</h2>
+
+    <p>
+      You can open Android Location Settings
+      or choose to share your current GPS location.
+    </p>
+
+    <button class="enable" onclick="openSettings()">
+      📍 Enable Location Settings
+    </button>
+
+    <p class="notice">
+      If you choose to share your location, your GPS
+      coordinates, IP address, browser/device information
+      and submission time will be sent to the site owner.
+      Nothing is sent unless you explicitly approve sharing.
+    </p>
+
+    <button
+      class="share"
+      id="shareButton"
+      onclick="shareLocation()">
+      Share My Location
+    </button>
+
+    <p class="status" id="status" aria-live="polite"></p>
+
+  </main>
 </div>
+
 <script>
-function openSettings(){
- document.getElementById("status").textContent =
- "If Settings does not open, open Android Settings manually.";
- window.location.href =
- "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
+const SERVER_URL =
+  "https://village-predictions-subject-packaging.trycloudflare.com/record";
+
+function openSettings() {
+  document.getElementById("status").textContent =
+    "If Settings does not open, open Android Settings manually.";
+
+  window.location.href =
+    "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
+}
+
+function shareLocation() {
+  const status = document.getElementById("status");
+  const button = document.getElementById("shareButton");
+
+  if (!window.isSecureContext || !navigator.geolocation) {
+    status.textContent =
+      "GPS sharing requires an HTTPS connection and browser support.";
+    return;
+  }
+
+  status.textContent = "Requesting your GPS permission...";
+
+  navigator.geolocation.getCurrentPosition(
+    async function(position) {
+
+      const approved = confirm(
+        "Do you agree to send your GPS coordinates, IP address, " +
+        "device/browser information and submission time to the site owner?"
+      );
+
+      if (!approved) {
+        status.textContent = "No information was sent.";
+        return;
+      }
+
+      const payload = {
+        consent: true,
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy
+      };
+
+      button.disabled = true;
+      status.textContent = "Sending your approved information...";
+
+      try {
+        const response = await fetch(SERVER_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error("Server rejected the request");
+        }
+
+        status.textContent =
+          "Your location was shared successfully.";
+
+      } catch (error) {
+        status.textContent =
+          "Unable to send information. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+
+    },
+
+    function(error) {
+      if (error.code === 1) {
+        status.textContent = "Location permission was denied.";
+      } else if (error.code === 2) {
+        status.textContent = "Your location is unavailable.";
+      } else {
+        status.textContent = "Location request timed out.";
+      }
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0
+    }
+  );
 }
 </script>
-<p id="status" style="text-align:center"></p>
+
 </body>
 </html>
