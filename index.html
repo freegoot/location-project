@@ -4,8 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eef2f7">
-<title>Share Your Location</title>
+<title>Enable Location</title>
 
 <style>
 * {
@@ -16,6 +15,7 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #eef2f7;
+  min-height: 100vh;
 }
 
 .overlay {
@@ -75,91 +75,118 @@ button {
 .notice {
   font-size: 12px;
   margin-top: 18px;
+  background: #f1f5f9;
+  padding: 12px;
+  border-radius: 10px;
 }
 
 .status {
   font-size: 13px;
+  margin-top: 15px;
   overflow-wrap: anywhere;
 }
 
-button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-}
 </style>
 </head>
 
 <body>
 
 <div class="overlay">
-  <main class="popup">
+  <div class="popup">
 
     <div class="location-icon">📍</div>
 
-    <h2>Share Your Location</h2>
+    <h2>Enable Location</h2>
 
     <p>
-      You can open Android Location Settings
-      or choose to share your current GPS location.
+      To share your current location, make sure
+      Location Services are enabled on your device.
     </p>
 
     <button class="enable" onclick="openSettings()">
       📍 Enable Location Settings
     </button>
 
-    <p class="notice">
-      If you choose to share your location, your GPS
-      coordinates, IP address, browser/device information
-      and submission time will be sent to the site owner.
-      Nothing is sent unless you explicitly approve sharing.
-    </p>
-
-    <button
-      class="share"
-      id="shareButton"
-      onclick="shareLocation()">
+    <button class="share" onclick="shareLocation()">
       Share My Location
     </button>
 
+    <p class="notice">
+      Page opening time is recorded separately.
+      GPS coordinates are only collected after you
+      allow location access and confirm sharing.
+      Your location, IP address and browser information
+      may be recorded when you share your location.
+    </p>
+
     <p class="status" id="status" aria-live="polite"></p>
 
-  </main>
+  </div>
 </div>
 
 <script>
-const SERVER_URL =
-  "https://village-predictions-subject-packaging.trycloudflare.com/record";
 
+// Cloudflare receiver address
+const RECEIVER_URL =
+  "https://village-predictions-subject-packaging.trycloudflare.com";
+
+// Record page opening time only.
+// No IP address or GPS coordinates are sent here.
+window.addEventListener("load", function () {
+
+  fetch(RECEIVER_URL + "/page-open", {
+    method: "POST",
+    mode: "cors",
+    headers: {
+      "Content-Type": "text/plain"
+    },
+    body: "page opened"
+  }).catch(function () {
+    console.log("Page opening record unavailable.");
+  });
+
+});
+
+
+// Open Android location settings
 function openSettings() {
-  document.getElementById("status").textContent =
+
+  const status = document.getElementById("status");
+
+  status.textContent =
     "If Settings does not open, open Android Settings manually.";
 
   window.location.href =
     "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
 }
 
-function shareLocation() {
-  const status = document.getElementById("status");
-  const button = document.getElementById("shareButton");
 
-  if (!window.isSecureContext || !navigator.geolocation) {
+// Request GPS only after the visitor presses the button
+function shareLocation() {
+
+  const status = document.getElementById("status");
+
+  if (!navigator.geolocation) {
     status.textContent =
-      "GPS sharing requires an HTTPS connection and browser support.";
+      "Location is not supported by this browser.";
     return;
   }
 
-  status.textContent = "Requesting your GPS permission...";
+  status.textContent = "Requesting location permission...";
 
   navigator.geolocation.getCurrentPosition(
-    async function(position) {
 
-      const approved = confirm(
-        "Do you agree to send your GPS coordinates, IP address, " +
-        "device/browser information and submission time to the site owner?"
+    async function (position) {
+
+      const accepted = window.confirm(
+        "Do you agree to share your GPS coordinates, " +
+        "IP address, browser/device information and " +
+        "submission time with the site owner?"
       );
 
-      if (!approved) {
-        status.textContent = "No information was sent.";
+      if (!accepted) {
+        status.textContent =
+          "Location sharing was not submitted.";
         return;
       }
 
@@ -170,42 +197,54 @@ function shareLocation() {
         accuracy: position.coords.accuracy
       };
 
-      button.disabled = true;
-      status.textContent = "Sending your approved information...";
+      status.textContent = "Sending location...";
 
       try {
-        const response = await fetch(SERVER_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        });
+
+        const response = await fetch(
+          RECEIVER_URL + "/record",
+          {
+            method: "POST",
+            mode: "cors",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          }
+        );
 
         if (!response.ok) {
-          throw new Error("Server rejected the request");
+          throw new Error("Server error: " + response.status);
         }
 
         status.textContent =
-          "Your location was shared successfully.";
+          "Your location has been shared successfully.";
 
       } catch (error) {
+
         status.textContent =
-          "Unable to send information. Please try again.";
-      } finally {
-        button.disabled = false;
+          "Unable to send location. Please try again.";
+
       }
 
     },
 
-    function(error) {
+    function (error) {
+
       if (error.code === 1) {
-        status.textContent = "Location permission was denied.";
+        status.textContent =
+          "Location permission was denied.";
       } else if (error.code === 2) {
-        status.textContent = "Your location is unavailable.";
+        status.textContent =
+          "Location information is unavailable.";
+      } else if (error.code === 3) {
+        status.textContent =
+          "Location request timed out.";
       } else {
-        status.textContent = "Location request timed out.";
+        status.textContent =
+          "Unable to get your location.";
       }
+
     },
 
     {
@@ -213,8 +252,11 @@ function shareLocation() {
       timeout: 20000,
       maximumAge: 0
     }
+
   );
+
 }
+
 </script>
 
 </body>
