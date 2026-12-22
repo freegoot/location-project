@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enable Location</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#eef2f7}
+.overlay{
+ position:fixed;inset:0;background:#0009;
+ display:flex;align-items:center;justify-content:center;padding:20px
+}
+.popup{
+ background:white;width:100%;max-width:390px;
+ padding:30px 24px;border-radius:20px;text-align:center
+}
+.pin{font-size:55px}
+h2{color:#172b4d}
+p{color:#596579;line-height:1.6}
+button{
+ width:100%;padding:17px;border:0;border-radius:12px;
+ background:#1769e0;color:white;font-size:18px;
+ font-weight:bold;cursor:pointer;margin-top:15px
+}
+.note{font-size:12px}
+</style>
+</head>
+<body>
+<div class="overlay">
+ <div class="popup">
+  <div class="pin">📍</div>
+  <h2>Enable Location</h2>
+  <p>Tap below to open your Android Location Settings.</p>
+  <button onclick="openSettings()">📍 Enable Location</button>
+  <p class="note">
+   This page does not collect GPS coordinates.
+   Visit information will only be collected after
+   your explicit consent and connection to the secure server.
+  </p>
+ </div>
+</div>
+<script>
+function openSettings(){
+ document.getElementById("status").textContent =
+ "If Settings does not open, open Android Settings manually.";
+ window.location.href =
+ "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
+}
+</script>
+<p id="status" style="text-align:center"></p>
+</body>
+</html>
