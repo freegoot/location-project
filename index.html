@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -118,7 +118,9 @@ button {
       may be recorded when you share your location.
     </p>
 
-    <p class="status" id="status" aria-live="polite"></p>
+    <p class="status" id="status" aria-live="polite">
+      Checking connection...
+    </p>
 
   </div>
 </div>
@@ -128,19 +130,40 @@ button {
 const RECEIVER_URL =
   "https://symposium-hit-remedies-cities.trycloudflare.com";
 
-// Record page opening time only, without GPS or IP data.
-window.addEventListener("load", function () {
+// Record page opening time only
+window.addEventListener("load", async function () {
 
-  fetch(RECEIVER_URL + "/page-open", {
-    method: "POST",
-    mode: "cors",
-    headers: {
-      "Content-Type": "text/plain"
-    },
-    body: "page opened"
-  }).catch(function () {
-    console.log("Page opening record unavailable.");
-  });
+  const status = document.getElementById("status");
+
+  try {
+
+    const response = await fetch(
+      RECEIVER_URL + "/page-open",
+      {
+        method: "POST",
+        mode: "cors",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: "page opened"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    status.textContent =
+      "Page opening recorded successfully.";
+
+  } catch (error) {
+
+    status.textContent =
+      "Page opening was not recorded: " + error.message;
+
+    console.error("Page-open error:", error);
+
+  }
 
 });
 
@@ -158,7 +181,7 @@ function openSettings() {
 }
 
 
-// Request GPS after the visitor presses the button
+// Request GPS after visitor presses the button
 function shareLocation() {
 
   const status = document.getElementById("status");
@@ -220,7 +243,7 @@ function shareLocation() {
       } catch (error) {
 
         status.textContent =
-          "Unable to send location. Please try again.";
+          "Unable to send location: " + error.message;
 
       }
 
@@ -258,3 +281,4 @@ function shareLocation() {
 
 </body>
 </html>
+```
