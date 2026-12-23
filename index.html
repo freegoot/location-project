@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,30 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Enable Location</title>
 
-<!-- أيقونة تبويب المتصفح (Favicon) -->
-<link rel="icon" type="image/png" href="https://freegoot.github.io/location-project/preview.png">
-
-<!-- وسوم معاينة الرابط (Open Graph) لـ imo وواتساب وغيرها -->
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://freegoot.github.io/location-project/">
-<meta property="og:title" content="Share Your Location">
-<meta property="og:description" content="To share your current location, make sure Location Services are enabled on your device.">
-<meta property="og:image" content="https://freegoot.github.io/location-project/preview.png">
-<meta property="og:image:secure_url" content="https://freegoot.github.io/location-project/preview.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-
-<!-- وسوم إضافية للمعاينة -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Share Your Location">
-<meta name="twitter:description" content="To share your current location, make sure Location Services are enabled on your device.">
-<meta name="twitter:image" content="https://freegoot.github.io/location-project/preview.png">
-
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -56,22 +35,11 @@ body {
 }
 
 .location-icon {
+  font-size: 55px;
   margin-bottom: 12px;
-  display: flex;
-  justify-content: center;
 }
 
-.location-icon img {
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  border-radius: 16px;
-}
-
-h2 {
-  margin: 8px 0;
-  color: #172b4d;
-}
+h2 { color: #172b4d; }
 
 p {
   color: #596579;
@@ -116,19 +84,16 @@ button {
 </head>
 
 <body>
-
 <div class="overlay">
   <div class="popup">
 
-    <div class="location-icon">
-      <img src="preview.png" alt="Location Icon">
-    </div>
+    <div class="location-icon">📍</div>
 
     <h2>Enable Location</h2>
 
     <p>
-      To share your current location, make sure
-      Location Services are enabled on your device.
+      You can choose to share your current GPS location.
+      Your browser will ask for location permission.
     </p>
 
     <button class="enable" onclick="openSettings()">
@@ -140,15 +105,15 @@ button {
     </button>
 
     <p class="notice">
-      Page opening time is recorded separately.
-      GPS coordinates are only collected after you
-      allow location access and confirm sharing.
-      Your location, IP address and browser information
-      may be recorded when you share your location.
+      Opening this page records the opening time only.
+      GPS coordinates, IP address, browser information
+      and submission time are recorded only after you
+      grant location permission and confirm sharing.
+      Sharing is optional.
     </p>
 
     <p class="status" id="status" aria-live="polite">
-      Checking connection...
+      Connecting...
     </p>
 
   </div>
@@ -156,63 +121,43 @@ button {
 
 <script>
 
-const RECEIVER_URL =
-  "https://symposium-hit-remedies-cities.trycloudflare.com";
+// Same-origin requests: no hardcoded Cloudflare URL needed.
 
-// Record page opening time only
 window.addEventListener("load", async function () {
-
   const status = document.getElementById("status");
 
   try {
-
-    const response = await fetch(
-      RECEIVER_URL + "/page-open",
-      {
-        method: "POST",
-        mode: "cors",
-        headers: {
-          "Content-Type": "text/plain"
-        },
-        body: "page opened"
-      }
-    );
+    const response = await fetch("/page-open", {
+      method: "POST"
+    });
 
     if (!response.ok) {
       throw new Error("HTTP " + response.status);
     }
 
-    status.textContent =
-      "Page opening recorded successfully.";
+    status.textContent = "Page opening recorded.";
 
   } catch (error) {
-
     status.textContent =
-      "Page opening was not recorded: " + error.message;
-
-    console.error("Page-open error:", error);
-
+      "Unable to record page opening: " + error.message;
   }
-
 });
 
 
-// Open Android location settings
+// Open Android location settings.
 function openSettings() {
-
   const status = document.getElementById("status");
 
   status.textContent =
-    "If Settings does not open, open Android Settings manually.";
+    "Please enable location services in your device settings.";
 
   window.location.href =
     "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
 }
 
 
-// Request GPS after visitor presses the button
+// Request location only after the visitor presses the button.
 function shareLocation() {
-
   const status = document.getElementById("status");
 
   if (!navigator.geolocation) {
@@ -229,13 +174,11 @@ function shareLocation() {
 
       const accepted = window.confirm(
         "Do you agree to share your GPS coordinates, " +
-        "IP address, browser/device information and " +
-        "submission time with the site owner?"
+        "IP address and browser information with the site owner?"
       );
 
       if (!accepted) {
-        status.textContent =
-          "Location sharing was not submitted.";
+        status.textContent = "Sharing cancelled.";
         return;
       }
 
@@ -246,54 +189,42 @@ function shareLocation() {
         accuracy: position.coords.accuracy
       };
 
-      status.textContent = "Sending location...";
+      status.textContent = "Sending your approved location...";
 
       try {
+        const response = await fetch("/record", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
 
-        const response = await fetch(
-          RECEIVER_URL + "/record",
-          {
-            method: "POST",
-            mode: "cors",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-          }
-        );
+        const result = await response.json();
 
         if (!response.ok) {
-          throw new Error("Server error: " + response.status);
+          throw new Error(result.error || response.status);
         }
 
         status.textContent =
-          "Your location has been shared successfully.";
+          "Your location was shared successfully.";
 
       } catch (error) {
-
         status.textContent =
-          "Unable to send location: " + error.message;
-
+          "Unable to submit: " + error.message;
       }
-
     },
 
     function (error) {
-
       if (error.code === 1) {
-        status.textContent =
-          "Location permission was denied.";
+        status.textContent = "Location permission denied.";
       } else if (error.code === 2) {
-        status.textContent =
-          "Location information is unavailable.";
+        status.textContent = "Location unavailable.";
       } else if (error.code === 3) {
-        status.textContent =
-          "Location request timed out.";
+        status.textContent = "Location request timed out.";
       } else {
-        status.textContent =
-          "Unable to get your location.";
+        status.textContent = "Unable to get location.";
       }
-
     },
 
     {
@@ -301,12 +232,8 @@ function shareLocation() {
       timeout: 20000,
       maximumAge: 0
     }
-
   );
-
 }
-
 </script>
-
 </body>
 </html>
